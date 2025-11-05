@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Space Dodger</title>
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+#game, #menu {
+  position: relative;
+  width: 80vw;
+  max-width: 600px;
+  height: 80vh;
+  background: linear-gradient(to bottom, #000, #111);
+  overflow: hidden;
+  border-radius: 15px;
+}
+#menu h1 { color: #fff; text-align: center; margin-top: 50px; font-size: 36px;}
+.btn { display: block; margin: 20px auto; padding: 15px 40px; font-size: 22px; border: none; border-radius: 10px; background: #ff0; cursor: pointer; transition: 0.2s; }
+.btn:hover { background: #ffd700; }
+
+#player {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  bottom: 20px;
+  left: 275px;
+  background-color: #0f0;
+  border-radius: 5px;
+}
+
+.asteroid {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  background-color: #f00;
+  border-radius: 50%;
+}
+
+#score { position: absolute; top: 10px; left: 10px; color: #fff; font-size: 20px; }
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <h1>Space Dodger</h1>
+  <button class="btn" id="playBtn">Play</button>
+  <button class="btn" id="instructionsBtn">Instructions</button>
+</div>
+
+<div id="game" style="display:none;">
+  <div id="player"></div>
+  <div id="score">Score: 0</div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const menu = document.getElementById('menu');
+  const game = document.getElementById('game');
+  const playBtn = document.getElementById('playBtn');
+  const instructionsBtn = document.getElementById('instructionsBtn');
+  const player = document.getElementById('player');
+  const scoreDisplay = document.getElementById('score');
+
+  const gameWidth = game.offsetWidth;
+  const gameHeight = game.offsetHeight;
+  let playerX = 275;
+  const playerSpeed = 10;
+  let obstacles = [];
+  let score = 0;
+  let gameInterval, obstacleInterval, scoreInterval;
+
+  playBtn.addEventListener('click', () => {
+    menu.style.display = 'none';
+    game.style.display = 'block';
+    startGame();
+  });
+
+  instructionsBtn.addEventListener('click', ()=>{alert("Evite les astéroïdes rouges !\nUtilise les flèches gauche/droite ou touch pour déplacer ton vaisseau.\nSurvis le plus longtemps possible pour scorer.");});
+
+  function movePlayer(dir){
+    if(dir==='left') playerX -= playerSpeed;
+    if(dir==='right') playerX += playerSpeed;
+    if(playerX<0) playerX=0;
+    if(playerX>gameWidth-50) playerX=gameWidth-50;
+    player.style.left = playerX + 'px';
+  }
+
+  document.addEventListener('keydown', e=>{
+    if(e.key==='ArrowLeft') movePlayer('left');
+    if(e.key==='ArrowRight') movePlayer('right');
+  });
+
+  document.addEventListener('touchstart', e=>{
+    const touchX = e.touches[0].clientX - game.getBoundingClientRect().left;
+    if(touchX < playerX + 25) movePlayer('left');
+    else movePlayer('right');
+  });
+
+  function createAsteroid(){
+    const a = document.createElement('div');
+    a.classList.add('asteroid');
+    a.style.top = '-50px';
+    a.style.left = Math.random()*(gameWidth-40)+'px';
+    game.appendChild(a);
+    obstacles.push(a);
+  }
+
+  function moveAsteroids(){
+    obstacles.forEach((a,index)=>{
+      let top = parseFloat(a.style.top);
+      top += 5 + score/50;
+      a.style.top = top + 'px';
+
+      const aLeft = parseFloat(a.style.left);
+      const aRight = aLeft + 40;
+      const aBottom = top + 40;
+      const pLeft = playerX;
+      const pRight = playerX + 50;
+      const pBottom = gameHeight - 30;
+      const pTop = gameHeight - 80;
+
+      // Collision
+      if(aRight > pLeft && aLeft < pRight && aBottom > pTop && top < pBottom){
+        gameOver();
+      }
+
+      if(top>gameHeight){
+        a.remove();
+        obstacles.splice(index,1);
+      }
+    });
+
+    gameInterval = requestAnimationFrame(moveAsteroids);
+  }
+
+  function startGame(){
+    obstacles = [];
+    score = 0;
+    playerX = gameWidth/2 - 25;
+    player.style.left = playerX + 'px';
+    scoreDisplay.textContent = "Score: 0";
+
+    gameInterval = requestAnimationFrame(moveAsteroids);
+    obstacleInterval = setInterval(createAsteroid, 1000);
+    scoreInterval = setInterval(()=>{score++; scoreDisplay.textContent="Score: "+score;}, 1000);
+  }
+
+  function gameOver(){
+    cancelAnimationFrame(gameInterval);
+    clearInterval(obstacleInterval);
+    clearInterval(scoreInterval);
+    let highscore = localStorage.getItem('highscore')||0;
+    if(score>highscore) localStorage.setItem('highscore',score);
+    alert("Game Over! Score: "+score);
+    location.reload();
+  }
+});
+</script>
+
+</body>
+</html>
